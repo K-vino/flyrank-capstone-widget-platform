@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acme Blog — External Customer Site (Origin :5500)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.6;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .badge {
+      background: #10b981;
+      color: #022c22;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+    }
+    main {
+      max-width: 1080px;
+      margin: 32px auto;
+      padding: 0 20px 80px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 28px;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .panel h2 { margin-top: 0; font-size: 20px; }
+    .custom-embed {
+      grid-column: 1 / -1;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      border-radius: 14px;
+      padding: 20px 24px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 9px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    button.load-btn {
+      background: #0f172a;
+      color: #ffffff;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    code {
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>Acme Cloud Journal</strong> — Third-Party Customer Website
+    </div>
+    <span class="badge" id="origin-label">Origin: loading...</span>
+  </header>
+
+  <main>
+    <section class="custom-embed">
+      <h2>Cross-Origin Embed Verification</h2>
+      <p>
+        This plain HTML page is served from a <strong>different origin</strong> (<code>http://localhost:5500</code>) than the FlyRank API (<code>http://localhost:8000</code>) and Owner Dashboard (<code>http://localhost:3000</code>).
+        The embedded widgets below load via single-line <code>&lt;script&gt;</code> tags and submit cross-origin via CORS + preflight.
+      </p>
+      <div class="row">
+        <input id="custom-widget-id" type="text" placeholder="Optional: test any widget public_id (e.g. wgt_demo_signup)" />
+        <button class="load-btn" id="load-custom-btn" type="button">Mount Custom Widget</button>
+      </div>
+      <div id="custom-mount" style="margin-top: 16px;"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Embedded Signup Widget</h2>
+      <p>Rendered inline via <code>&lt;script src="http://localhost:8000/assets/widget.v1.js?id=wgt_demo_signup"&gt;&lt;/script&gt;</code></p>
+      <div id="flyrank-widget-wgt_demo_signup"></div>
+      <script src="http://localhost:8000/assets/widget.v1.js?id=wgt_demo_signup" defer></script>
+    </section>
+
+    <section class="panel">
+      <h2>Embedded Contact Widget</h2>
+      <p>Rendered inline via <code>&lt;script src="http://localhost:8000/assets/widget.v1.js?id=wgt_demo_contact"&gt;&lt;/script&gt;</code></p>
+      <div id="flyrank-widget-wgt_demo_contact"></div>
+      <script src="http://localhost:8000/assets/widget.v1.js?id=wgt_demo_contact" defer></script>
+    </section>
+  </main>
+
+  <!-- Floating CTA Popover Widget -->
+  <script src="http://localhost:8000/assets/widget.v1.js?id=wgt_demo_popover" defer></script>
+
+  <script>
+    document.getElementById("origin-label").textContent = "Origin: " + window.location.origin;
+
+    document.getElementById("load-custom-btn").addEventListener("click", function () {
+      var pid = document.getElementById("custom-widget-id").value.trim();
+      if (!pid) return;
+      var mount = document.getElementById("custom-mount");
+      mount.innerHTML = '<div id="flyrank-widget-' + pid.replace(/[^a-zA-Z0-9_-]/g, "") + '"></div>';
+      var s = document.createElement("script");
+      s.src = "http://localhost:8000/assets/widget.v1.js?id=" + encodeURIComponent(pid);
+      mount.appendChild(s);
+    });
+  </script>
+</body>
+</html>

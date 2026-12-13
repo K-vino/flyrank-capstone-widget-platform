@@ -1,0 +1,91 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: flyrank-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-flyrank}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-flyrank_local_password}
+      POSTGRES_DB: ${POSTGRES_DB:-flyrank_widgets}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-flyrank} -d ${POSTGRES_DB:-flyrank_widgets}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: flyrank-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: flyrank-backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-flyrank}:${POSTGRES_PASSWORD:-flyrank_local_password}@db:5432/${POSTGRES_DB:-flyrank_widgets}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-dev-secret-change-in-dot-env-32bytes}
+      ENABLE_TEST_CONTROLS: ${ENABLE_TEST_CONTROLS:-true}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: flyrank-worker
+    command: ["python", "-m", "app.worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-flyrank}:${POSTGRES_PASSWORD:-flyrank_local_password}@db:5432/${POSTGRES_DB:-flyrank_widgets}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-dev-secret-change-in-dot-env-32bytes}
+      ENABLE_TEST_CONTROLS: ${ENABLE_TEST_CONTROLS:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+        VITE_CUSTOMER_SITE_URL: ${CUSTOMER_SITE_URL:-http://localhost:5500}
+    container_name: flyrank-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  customer-site:
+    image: nginx:1.27-alpine
+    container_name: flyrank-customer-site
+    ports:
+      - "5500:80"
+    volumes:
+      - ./customer-site:/usr/share/nginx/html:ro
+
+volumes:
+  postgres_data:
