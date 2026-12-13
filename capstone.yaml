@@ -1,0 +1,26 @@
+project:
+  name: FlyRank Embeddable Widget and Lead-Capture Platform
+  description: Local-first, multi-tenant form widgets and lead dashboard.
+stack:
+  backend: Python FastAPI
+  frontend: React with Tailwind CSS and Vite
+  database: PostgreSQL
+  orm: SQLAlchemy
+  migrations: Alembic
+  authentication: JWT
+  tests: Pytest
+local_run:
+  command: docker compose up --build
+  dashboard: http://localhost:5173
+  api: http://localhost:8000
+requirements:
+  local_data_storage: PostgreSQL
+  paid_services_required: false
+  cloud_services_required: false
+  geolocation:
+    providers:
+      - https://ipapi.co
+      - https://ipwho.is
+    fallback: true
+  lead_delivery:
+    webhook_host_allowlist_required: true
